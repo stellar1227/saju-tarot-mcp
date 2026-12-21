@@ -1,7 +1,7 @@
 {
   "name": "saju-tarot-mcp",
-  "version": "0.1.0",
-  "description": "사주·타로 MCP 서버 (원격 Streamable HTTP) — 계산은 서버가, 해석은 사용자의 AI가",
+  "version": "0.2.0",
+  "description": "사주·타로 웹 UI + MCP 서버 — 계산은 서버가, 해석은 사용자의 AI가",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
