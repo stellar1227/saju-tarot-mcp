@@ -1,7 +1,16 @@
-# 사주·타로 MCP 서버
+# 사주·타로 — 웹 UI + MCP 서버
 
-사용자의 AI(클로드, 지피티 등)에 URL 하나로 붙여 쓰는 **원격 MCP 서버**입니다.
-설계 원칙은 하나입니다: **계산은 서버가 정확히 하고, 해석은 사용자의 AI가 한다.**
+**계산은 서버가 정확히 하고, 해석은 사용자의 AI가 한다**는 원칙으로 만든
+사주·타로 서비스입니다. 두 가지 입구가 있습니다.
+
+- **웹 UI** (`/`): 누구나 브라우저로 사주팔자 계산·타로 뽑기 →
+  해석 프롬프트가 생성되어 복사하거나 ChatGPT/Claude로 바로 열 수 있습니다.
+  커스텀 MCP를 붙일 수 없는 요금제 사용자도 쓸 수 있는 입구입니다.
+- **MCP 커넥터** (`/mcp`): 사용자의 AI에 URL 하나로 붙여 쓰는 원격 MCP 서버.
+  AI가 직접 계산 도구를 호출하므로 복사·붙여넣기가 없습니다.
+
+사용자의 AI는 사용자의 맥락을 이미 알고 있어, 처음 보는 운세 사이트보다
+개인화된 해석이 나오는 것이 차별점입니다.
 
 - 사주 계산: 한국천문연구원(KASI) 정본 만세력 기반 ([manseryeok](https://github.com/yhj1024/manseryeok), MIT)
   - 연주는 입춘 절입 순간, 월주는 절기 경계 기준 / 음양력 변환·윤달 / 진태양시 보정 옵션
@@ -106,13 +115,20 @@ stateless HTTP 서버라 어디든 올릴 수 있습니다. `PORT` 환경변수�
 
 ```
 src/
-  index.ts    MCP 서버 + Express (Streamable HTTP, stateless)
+  index.ts    MCP 서버 + Express (Streamable HTTP, stateless) + 웹 UI API
   tarot.ts    78장 카드 데이터, 스프레드, 뽑기 로직
   saju.ts     manseryeok 래퍼 (입력 검증 + JSON 정리)
   fortune.ts   오늘의 운세 (일진 + 결정적 해시)
+  prompt.ts   웹 UI용 해석 프롬프트 생성 (사용자 AI에 붙여넣는 글)
+public/
+  index.html  모바일 우선 웹 UI (사주 입력/타로 뽑기 → 프롬프트 → 내 AI 버튼)
 test/
   saju-tarot.test.ts  단위 + MCP HTTP 통합 테스트
+  web.test.ts         프롬프트 + 웹 UI/API 테스트
 ```
+
+웹 UI API: `POST /api/saju`, `POST /api/tarot` — 계산 결과와 해석 프롬프트를 함께 반환합니다.
+서버 정보는 `GET /api/info`.
 
 ## 라이선스
 
