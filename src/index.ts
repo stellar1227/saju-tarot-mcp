@@ -11,9 +11,12 @@ import express, { type Request, type Response } from 'express';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { drawTarot, findCard, SPREADS, type SpreadId } from './tarot.js';
 import { calculateSaju } from './saju.js';
 import { dailyFortune } from './fortune.js';
+import { buildSajuPrompt, buildTarotPrompt } from './prompt.js';
 
 function jsonResult(data: unknown) {
   return {
@@ -32,7 +35,7 @@ function errorResult(message: string) {
 export function createServer(): McpServer {
   const server = new McpServer({
     name: 'saju-tarot-mcp',
-    version: '0.1.0',
+    version: '0.2.0',
   });
 
   server.registerTool(
@@ -184,10 +187,10 @@ export function createApp() {
   });
   app.options('/mcp', (_req, res) => res.sendStatus(204));
 
-  app.get('/', (_req, res) => {
+  app.get('/api/info', (_req, res) => {
     res.json({
       name: 'saju-tarot-mcp',
-      version: '0.1.0',
+      version: '0.2.0',
       description: '사주·타로 MCP 서버. 계산은 서버가, 해석은 사용자의 AI가.',
       mcpEndpoint: '/mcp',
       tools: ['tarot_draw', 'tarot_meaning', 'saju_chart', 'daily_fortune'],
@@ -195,6 +198,67 @@ export function createApp() {
     });
   });
   app.get('/health', (_req, res) => res.json({ ok: true }));
+
+  // ---------- 웹 UI용 JSON API ----------
+  // 해석은 제공하지 않는다. 계산 결과 + 사용자 AI에 붙여넣을 프롬프트를 반환한다.
+  const sajuApiSchema = z.object({
+    birthDate: z.string(),
+    birthTime: z.string().optional(),
+    calendar: z.enum(['solar', 'lunar']).optional(),
+    isLeapMonth: z.boolean().optional(),
+    gender: z.enum(['male', 'female']).optional(),
+    concern: z.string().max(500).optional(),
+  });
+  app.post('/api/saju', (req, res) => {
+    const parsed = sajuApiSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: '입력값이 올바르지 않습니다.' });
+    }
+    try {
+      const { concern, ...input } = parsed.data;
+      const result = calculateSaju(input);
+      res.json({ result, prompt: buildSajuPrompt(result, concern) });
+    } catch (e) {
+      res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
+    }
+  });
+
+  const tarotApiSchema = z.object({
+    question: z.string().min(1).max(500),
+    spread: z.enum(['one', 'three', 'five', 'celtic_cross']).optional(),
+    allowReversed: z.boolean().optional(),
+  });
+  app.post('/api/tarot', (req, res) => {
+    const parsed = tarotApiSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: '질문을 입력해 주세요.' });
+    }
+    const { question, spread, allowReversed } = parsed.data;
+    const drawn = drawTarot({ spread: (spread ?? 'three') as SpreadId, allowReversed });
+    res.json({
+      result: {
+        question,
+        spread: drawn.spread,
+        spreadNameKo: drawn.spreadNameKo,
+        cards: drawn.drawn.map(({ position, card, reversed }) => ({
+          position,
+          id: card.id,
+          nameKo: card.nameKo,
+          nameEn: card.nameEn,
+          arcana: card.arcana,
+          suit: card.suit ?? null,
+          reversed,
+          keywords: reversed ? card.keywordsReversed : card.keywordsUpright,
+          meaning: reversed ? card.meaningReversed : card.meaningUpright,
+        })),
+      },
+      prompt: buildTarotPrompt(question, drawn),
+    });
+  });
+
+  // 웹 UI 정적 파일 (public/index.html) — dist/와 src/ 양쪽에서 ../public
+  const publicDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
+  app.use(express.static(publicDir));
 
   // Stateless Streamable HTTP: 요청마다 서버/트랜스포트 생성
   app.post('/mcp', async (req: Request, res: Response) => {
