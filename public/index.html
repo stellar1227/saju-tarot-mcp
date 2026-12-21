@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사주·타로 — 해석은 내 AI에게</title>
+<meta name="description" content="사주팔자와 타로는 정확히 계산해 드리고, 해석은 나를 가장 잘 아는 내 AI가 합니다.">
+<meta property="og:title" content="사주·타로 — 해석은 내 AI에게">
+<meta property="og:description" content="계산은 서버가 정확히, 해석은 나를 아는 내 AI가 개인화해서.">
+<style>
+  :root{
+    --bg:#14101f; --bg2:#1e1833; --card:#241d3f; --card2:#2c2450;
+    --ink:#f3efff; --muted:#b8aede; --gold:#e8c476; --gold2:#c99b3f;
+    --accent:#8b7cf0; --line:rgba(232,196,118,.22); --radius:18px;
+    --wood:#5dbb7a; --fire:#e06c5a; --earth:#d9a441; --metal:#c9ccd6; --water:#5a8fe0;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html{color-scheme:dark}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
+    background:
+      radial-gradient(900px 500px at 80% -10%, rgba(139,124,240,.35), transparent 60%),
+      radial-gradient(700px 420px at 0% 10%, rgba(232,196,118,.16), transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 320px);
+    min-height:100dvh;
+  }
+  .stars{position:fixed; inset:0; pointer-events:none; opacity:.55;
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 22%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 78% 12%, #ffe9b8 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 64% 38%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 30% 55%, #cfc4ff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 88% 62%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 8% 78%, #ffe9b8 50%, transparent 51%),
+      radial-gradient(1px 1px at 45% 8%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 52% 84%, #cfc4ff 50%, transparent 51%);
+  }
+  main{position:relative; max-width:560px; margin:0 auto; padding:28px 18px 56px}
+  header{text-align:center; padding:10px 0 22px}
+  .moon{font-size:34px; color:var(--gold); line-height:1}
+  h1{font-family:Georgia,"Nanum Myeongjo","Apple SD Gothic Neo",serif; font-size:30px; margin:10px 0 8px; letter-spacing:.5px}
+  h1 .gold{color:var(--gold)}
+  .tagline{color:var(--muted); font-size:15px; line-height:1.65; margin:0}
+  .tagline b{color:var(--ink)}
+  .tabs{display:flex; gap:6px; background:rgba(0,0,0,.28); border:1px solid var(--line);
+    border-radius:999px; padding:5px; margin:20px 0 16px}
+  .tabs button{flex:1; border:0; background:transparent; color:var(--muted);
+    font-size:16px; font-weight:700; padding:12px 0; border-radius:999px; cursor:pointer}
+  .tabs button.on{background:linear-gradient(180deg,var(--gold),var(--gold2)); color:#241a05}
+  .panel{display:none}
+  .panel.on{display:block; animation:fade .3s ease}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+  .card{background:linear-gradient(180deg,var(--card2),var(--card)); border:1px solid var(--line);
+    border-radius:var(--radius); padding:20px 18px; margin-bottom:16px;
+    box-shadow:0 14px 34px rgba(0,0,0,.35)}
+  label{display:block; font-size:13px; font-weight:700; color:var(--gold); margin:16px 0 8px; letter-spacing:.4px}
+  label:first-child{margin-top:0}
+  input[type=date],input[type=time],textarea{
+    width:100%; background:rgba(0,0,0,.3); border:1px solid rgba(255,255,255,.14);
+    color:var(--ink); border-radius:12px; padding:13px 14px; font-size:16px; font-family:inherit}
+  textarea{resize:vertical; min-height:64px; line-height:1.55}
+  input:focus,textarea:focus{outline:2px solid var(--accent); border-color:transparent}
+  .row{display:flex; gap:10px}
+  .row>*{flex:1}
+  .seg{display:flex; gap:6px}
+  .seg button{flex:1; background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.14);
+    color:var(--muted); border-radius:12px; padding:11px 4px; font-size:15px; font-weight:600; cursor:pointer}
+  .seg button.on{border-color:var(--gold); color:var(--gold); background:rgba(232,196,118,.1)}
+  .check{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:14px; margin-top:10px; cursor:pointer}
+  .check input{width:18px; height:18px; accent-color:var(--gold2)}
+  .cta{width:100%; border:0; cursor:pointer; margin-top:22px; padding:16px;
+    border-radius:14px; font-size:17px; font-weight:800; color:#241a05;
+    background:linear-gradient(180deg,var(--gold),var(--gold2));
+    box-shadow:0 8px 22px rgba(201,155,63,.35)}
+  .cta:active{transform:translateY(1px)}
+  .cta:disabled{opacity:.55}
+  .hint{color:var(--muted); font-size:13px; line-height:1.6; margin-top:12px; text-align:center}
+  /* 사주 결과 */
+  .pillars{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+  .pillar{background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.1);
+    border-radius:14px; padding:12px 4px; text-align:center}
+  .pillar.day{border-color:var(--gold); background:rgba(232,196,118,.09)}
+  .pillar .plabel{font-size:12px; color:var(--muted); font-weight:700}
+  .pillar .hanja{font-family:Georgia,"Nanum Myeongjo",serif; font-size:30px; line-height:1.25; margin:4px 0 2px}
+  .pillar .kor{font-size:15px; font-weight:700}
+  .pillar .god{font-size:11px; color:var(--muted); margin-top:6px; line-height:1.5}
+  .pillar.empty{opacity:.45}
+  .elems{margin-top:18px}
+  .elem{display:flex; align-items:center; gap:10px; margin:7px 0; font-size:14px}
+  .elem .ename{width:34px; font-weight:700}
+  .elem .bar{flex:1; height:10px; border-radius:99px; background:rgba(255,255,255,.08); overflow:hidden}
+  .elem .fill{height:100%; border-radius:99px; transition:width .6s ease}
+  .elem .cnt{width:18px; text-align:right; color:var(--muted)}
+  .meta{color:var(--muted); font-size:13.5px; line-height:1.8; margin-top:16px}
+  .meta b{color:var(--ink)}
+  .luck{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+  .luck span{background:rgba(139,124,240,.16); border:1px solid rgba(139,124,240,.4);
+    border-radius:999px; padding:5px 11px; font-size:13px}
+  /* 타로 결과 */
+  .spread-grid{display:grid; gap:12px}
+  .spread-grid.n1{grid-template-columns:1fr; max-width:230px; margin:0 auto}
+  .spread-grid.n3{grid-template-columns:repeat(3,1fr)}
+  .spread-grid.n5{grid-template-columns:repeat(3,1fr)}
+  .spread-grid.n10{grid-template-columns:repeat(3,1fr)}
+  @media (min-width:520px){ .spread-grid.n5,.spread-grid.n10{grid-template-columns:repeat(5,1fr)} }
+  .tcard{perspective:700px}
+  .tcard .inner{position:relative; transform-style:preserve-3d; transition:transform .7s cubic-bezier(.2,.7,.3,1.2)}
+  .tcard.flip .inner{transform:rotateY(180deg)}
+  .face{backface-visibility:hidden; -webkit-backface-visibility:hidden; border-radius:14px;
+    min-height:196px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:14px 8px; text-align:center}
+  .face.back{position:absolute; inset:0;
+    background:repeating-linear-gradient(45deg,#332a5e 0 10px,#2a2250 10px 20px);
+    border:1px solid var(--gold2); color:var(--gold); font-size:30px}
+  .face.front{transform:rotateY(180deg);
+    background:linear-gradient(180deg,#f7efdb,#eadfc2); color:#33270f; border:1px solid var(--gold2)}
+  .face.front .sym{font-size:36px; line-height:1.15}
+  .face.front.rev .sym,.face.front.rev .cname{transform:rotate(180deg)}
+  .face.front .cname{font-weight:800; font-size:16px; margin-top:6px; line-height:1.3}
+  .face.front .cen{font-size:11px; color:#8a744a; margin-top:2px}
+  .badge{display:inline-block; margin-top:8px; font-size:11px; font-weight:800;
+    padding:3px 9px; border-radius:999px; background:#33270f; color:var(--gold)}
+  .badge.rev{background:#8c3b2e; color:#ffe3d9}
+  .pos{text-align:center; font-size:12.5px; color:var(--gold); font-weight:700; margin:0 0 7px}
+  .card-detail{margin-top:16px; border-top:1px solid rgba(255,255,255,.1); padding-top:6px}
+  .card-detail div{padding:9px 0; border-bottom:1px dashed rgba(255,255,255,.08); font-size:14px; line-height:1.65}
+  .card-detail div:last-child{border-bottom:0}
+  .card-detail b{color:var(--gold)}
+  .card-detail .kw{color:var(--muted); font-size:13px}
+  /* 프롬프트 / AI 버튼 */
+  .prompt-box{width:100%; min-height:150px; font-size:13.5px; line-height:1.65}
+  .ai-btns{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px}
+  .ai-btns a,.ai-btns button{
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    padding:15px 6px; border-radius:14px; font-size:15.5px; font-weight:800;
+    text-decoration:none; cursor:pointer; border:1px solid var(--line)}
+  .btn-copy{grid-column:1/-1; background:linear-gradient(180deg,var(--gold),var(--gold2)); color:#241a05; border:0 !important}
+  .btn-gpt{background:#10a37f; color:#fff; border-color:#10a37f}
+  .btn-claude{background:#d97757; color:#fff; border-color:#d97757}
+  .result-title{font-size:18px; font-weight:800; margin:0 0 14px}
+  .result-title .gold{color:var(--gold)}
+  footer{margin-top:30px; text-align:center; color:var(--muted); font-size:13px; line-height:1.9}
+  footer code{background:rgba(0,0,0,.35); border:1px solid var(--line); border-radius:8px;
+    padding:4px 9px; font-size:12.5px; color:var(--gold); word-break:break-all}
+  footer button{background:none; border:1px solid var(--line); color:var(--muted);
+    border-radius:8px; padding:4px 10px; font-size:12.5px; cursor:pointer; margin-left:6px}
+  .toast{position:fixed; left:50%; bottom:28px; transform:translate(-50%,20px); opacity:0;
+    background:#000; color:#fff; border:1px solid var(--gold2); padding:12px 20px;
+    border-radius:999px; font-size:14.5px; font-weight:700; pointer-events:none;
+    transition:.25s ease; z-index:50; max-width:90vw; text-align:center}
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<main>
+  <header>
+    <div class="moon">☾</div>
+    <h1>사주<span class="gold">·</span>타로</h1>
+    <p class="tagline">계산은 정확하게 해드릴게요.<br>해석은 <b>나를 가장 잘 아는 내 AI</b>가 합니다.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button id="tab-saju" class="on" onclick="switchTab('saju')">사주 보기</button>
+    <button id="tab-tarot" onclick="switchTab('tarot')">타로 뽑기</button>
+  </div>
+
+  <!-- ===== 사주 ===== -->
+  <section id="panel-saju" class="panel on">
+    <div class="card">
+      <label>생년월일</label>
+      <input type="date" id="s-date">
+      <label>달력</label>
+      <div class="seg" id="s-cal">
+        <button data-v="solar" class="on">양력</button>
+        <button data-v="lunar">음력</button>
+      </div>
+      <label class="check hidden" id="s-leap-wrap"><input type="checkbox" id="s-leap"> 윤달이에요</label>
+      <label>태어난 시간</label>
+      <input type="time" id="s-time">
+      <label class="check"><input type="checkbox" id="s-time-unknown"> 시간은 몰라요 (시주 제외하고 계산)</label>
+      <label>성별 <span style="color:var(--muted);font-weight:400">(대운 계산용)</span></label>
+      <div class="seg" id="s-gender">
+        <button data-v="female">여성</button>
+        <button data-v="male">남성</button>
+        <button data-v="" class="on">선택 안 함</button>
+      </div>
+      <label>특히 궁금한 점 <span style="color:var(--muted);font-weight:400">(선택)</span></label>
+      <textarea id="s-concern" maxlength="500" placeholder="예: 올해 이직을 고민 중이에요. 재물운이 궁금해요."></textarea>
+      <button class="cta" id="s-submit" onclick="submitSaju()">사주팔자 계산하기</button>
+      <p class="hint">한국천문연구원 정본 만세력 기준 · 입력값은 저장되지 않아요</p>
+    </div>
+    <div id="s-result"></div>
+  </section>
+
+  <!-- ===== 타로 ===== -->
+  <section id="panel-tarot" class="panel">
+    <div class="card">
+      <label>질문</label>
+      <textarea id="t-question" maxlength="500" placeholder="예: 지금 이직해도 될까요? 그 사람과 잘 될까요?"></textarea>
+      <label>스프레드</label>
+      <div class="seg" id="t-spread">
+        <button data-v="one">원카드</button>
+        <button data-v="three" class="on">쓰리카드</button>
+        <button data-v="five">파이브</button>
+        <button data-v="celtic_cross">켈틱크로스</button>
+      </div>
+      <p class="hint" id="t-spread-hint">과거·현재·미래 3장으로 봐요</p>
+      <button class="cta" id="t-submit" onclick="submitTarot()">카드 뽑기 ✦</button>
+      <p class="hint">마음을 가다듬고 질문을 떠올리며 눌러보세요</p>
+    </div>
+    <div id="t-result"></div>
+  </section>
+
+  <footer>
+    내 AI에 직접 붙이고 싶다면 MCP 커넥터로 연결하세요<br>
+    <code id="mcp-url"></code><button onclick="copyText(document.getElementById('mcp-url').textContent,'MCP 주소가 복사됐어요')">복사</button>
+    <br><span style="font-size:12px">사주·타로 결과는 오락용이에요. 중요한 결정의 근거로 쓰지 마세요.</span>
+  </footer>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+$('mcp-url').textContent = location.origin + '/mcp';
+
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400);
+}
+async function copyText(text, msg){
+  try { await navigator.clipboard.writeText(text); toast(msg || '복사됐어요'); }
+  catch { toast('복사에 실패했어요. 길게 눌러 직접 복사해 주세요'); }
+}
+function switchTab(name){
+  for (const n of ['saju','tarot']){
+    $('tab-'+n).classList.toggle('on', n===name);
+    $('panel-'+n).classList.toggle('on', n===name);
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function segValue(id){ return document.querySelector('#'+id+' button.on')?.dataset.v ?? ''; }
+document.querySelectorAll('.seg').forEach(seg => {
+  seg.addEventListener('click', e => {
+    const btn = e.target.closest('button'); if(!btn) return;
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b===btn));
+    if (seg.id === 's-cal') $('s-leap-wrap').classList.toggle('hidden', btn.dataset.v !== 'lunar');
+    if (seg.id === 't-spread') $('t-spread-hint').textContent = {
+      one:'지금 질문의 핵심 1장으로 봐요', three:'과거·현재·미래 3장으로 봐요',
+      five:'상황·장애물·조언까지 5장으로 봐요', celtic_cross:'깊이 보는 10장 스프레드예요',
+    }[btn.dataset.v];
+  });
+});
+$('s-time-unknown').addEventListener('change', e => { $('s-time').disabled = e.target.checked; });
+
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* 프롬프트 + 내 AI 버튼 블록 (사주/타로 공용) */
+function promptBlock(prompt, uid){
+  return `
+  <div class="card">
+    <p class="result-title">해석은 <span class="gold">내 AI</span>에게 맡겨보세요</p>
+    <textarea class="prompt-box" id="prompt-${uid}" readonly>${esc(prompt)}</textarea>
+    <div class="ai-btns">
+      <button class="btn-copy" onclick="copyText(document.getElementById('prompt-${uid}').value,'프롬프트가 복사됐어요. 내 AI에 붙여넣으세요')">프롬프트 복사하기</button>
+      <a class="btn-gpt" target="_blank" rel="noopener" href="https://chatgpt.com/?q=${encodeURIComponent(prompt)}">ChatGPT에서 열기</a>
+      <a class="btn-claude" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(prompt)}">Claude에서 열기</a>
+    </div>
+    <p class="hint">버튼을 눌러도 내용이 안 채워져 있으면, 복사한 프롬프트를 붙여넣어 주세요.<br>나를 아는 내 AI라서 훨씬 개인화된 해석이 나와요.</p>
+  </div>`;
+}
+
+/* ===== 사주 ===== */
+const ELEM_COLOR = { '목':'var(--wood)','화':'var(--fire)','토':'var(--earth)','금':'var(--metal)','수':'var(--water)' };
+async function submitSaju(){
+  const date = $('s-date').value;
+  if (!date){ toast('생년월일을 입력해 주세요'); $('s-date').focus(); return; }
+  const unknown = $('s-time-unknown').checked;
+  const time = $('s-time').value;
+  if (!unknown && !time){ toast('태어난 시간을 입력하거나 "시간은 몰라요"를 체크해 주세요'); return; }
+  const btn = $('s-submit'); btn.disabled = true; btn.textContent = '계산 중…';
+  try {
+    const res = await fetch('/api/saju', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        birthDate: date,
+        birthTime: unknown ? undefined : time,
+        calendar: segValue('s-cal'),
+        isLeapMonth: $('s-leap').checked,
+        gender: segValue('s-gender') || undefined,
+        concern: $('s-concern').value.trim() || undefined,
+      })});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '계산에 실패했어요');
+    renderSaju(data);
+  } catch(e){ toast(e.message); }
+  finally { btn.disabled = false; btn.textContent = '사주팔자 계산하기'; }
+}
+function renderSaju({result:r, prompt}){
+  const order = [['year','연주'],['month','월주'],['day','일주'],['hour','시주']];
+  const pillars = order.map(([key,label]) => {
+    const p = r.pillars[key];
+    if (!p) return `<div class="pillar empty"><div class="plabel">${label}</div><div class="hanja">?</div><div class="kor">미상</div><div class="god">시간 모름</div></div>`;
+    return `<div class="pillar${key==='day'?' day':''}">
+      <div class="plabel">${label}</div>
+      <div class="hanja">${esc(p.hanja)}</div>
+      <div class="kor">${esc(p.korean)}</div>
+      <div class="god">${esc(p.tenGodStem)} · ${esc(p.tenGodBranch)}<br>${esc(p.stemElement)} · ${esc(p.branchElement)}</div>
+    </div>`;
+  }).join('');
+  const max = Math.max(1, ...Object.values(r.fiveElements));
+  const elems = Object.entries(r.fiveElements).map(([e,n]) => `
+    <div class="elem"><span class="ename" style="color:${ELEM_COLOR[e]}">${e}</span>
+      <div class="bar"><div class="fill" style="width:${n/max*100}%;background:${ELEM_COLOR[e]}"></div></div>
+      <span class="cnt">${n}</span></div>`).join('');
+  const luck = r.luckPillars ? `
+    <div class="meta"><b>대운</b> (${esc(r.luckPillars.direction)}, ${r.luckPillars.startAge}세부터)
+      <div class="luck">${r.luckPillars.pillars.map(p=>`<span>${p.age}세 ${esc(p.korean)}</span>`).join('')}</div></div>` : '';
+  $('s-result').innerHTML = `
+    <div class="card">
+      <p class="result-title">내 사주팔자 <span class="gold">${esc(r.summary)}</span></p>
+      <div class="pillars">${pillars}</div>
+      <div class="elems">${elems}</div>
+      <div class="meta">
+        <b>일간</b> ${esc(r.dayMaster.stem)}(${esc(r.dayMaster.element)}, ${esc(r.dayMaster.yinYang)}) · <b>공망</b> ${r.voidBranches.map(esc).join(', ')}<br>
+        오행은 ${esc(r.fiveElementsBasis)}으로 셌어요.
+      </div>
+      ${luck}
+    </div>
+    ${promptBlock(prompt, 'saju')}`;
+  $('s-result').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ===== 타로 ===== */
+const SUIT_SYM = { wands:'🪄', cups:'🏆', swords:'⚔️', pentacles:'🪙' };
+async function submitTarot(){
+  const question = $('t-question').value.trim();
+  if (!question){ toast('질문을 입력해 주세요'); $('t-question').focus(); return; }
+  const btn = $('t-submit'); btn.disabled = true; btn.textContent = '카드를 섞는 중…';
+  try {
+    const res = await fetch('/api/tarot', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ question, spread: segValue('t-spread') })});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || '뽑기에 실패했어요');
+    renderTarot(data);
+  } catch(e){ toast(e.message); }
+  finally { btn.disabled = false; btn.textContent = '카드 뽑기 ✦'; }
+}
+function renderTarot({result:r, prompt}){
+  const n = r.cards.length;
+  const cards = r.cards.map((c,i) => `
+    <div>
+      <p class="pos">${esc(c.position)}</p>
+      <div class="tcard" style="transition-delay:${i*0.12}s">
+        <div class="inner">
+          <div class="face back">✦</div>
+          <div class="face front${c.reversed?' rev':''}">
+            <div class="sym">${c.arcana==='major' ? '☾' : (SUIT_SYM[c.suit] || '✦')}</div>
+            <div class="cname">${esc(c.nameKo)}</div>
+            <div class="cen">${esc(c.nameEn)}</div>
+            <span class="badge${c.reversed?' rev':''}">${c.reversed?'역방향':'정방향'}</span>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+  const details = r.cards.map(c => `
+    <div><b>${esc(c.position)}</b> — ${esc(c.nameKo)} ${c.reversed?'역방향':'정방향'}<br>
+    <span class="kw">${c.keywords.map(esc).join(' · ')}</span><br>${esc(c.meaning)}</div>`).join('');
+  $('t-result').innerHTML = `
+    <div class="card">
+      <p class="result-title">${esc(r.spreadNameKo)} <span class="gold">“${esc(r.question)}”</span></p>
+      <div class="spread-grid n${n}">${cards}</div>
+      <div class="card-detail">${details}</div>
+      <button class="cta" style="margin-top:18px" onclick="submitTarot()">다시 뽑기</button>
+    </div>
+    ${promptBlock(prompt, 'tarot')}`;
+  $('t-result').scrollIntoView({behavior:'smooth', block:'start'});
+  requestAnimationFrame(() => setTimeout(() => {
+    document.querySelectorAll('#t-result .tcard').forEach((el,i) =>
+      setTimeout(() => el.classList.add('flip'), 150 + i*160));
+  }, 60));
+}
+</script>
+</body>
+</html>
